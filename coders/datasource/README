@@ -1,0 +1,16 @@
+Source files from GPL projects that contain partition definitions
+
+From util-linux v2.41.1, source of fdisk and sfdisk:
+  pt-gpt-partnames.h -- GUID's and descriptions of GPT partition types
+  pt-mbr-partnames.h -- indices and descriptions of MBR partition types
+
+From gptfdisk v1.0.9, source of gdisk, sgdisk, cdisk, and fixparts:
+  parttypes.cc -- codes, GUID's, and descriptions of GPT partition types
+
+Also contained here is a file called "fixes" that resolves any conflicts
+and/or inconsistencies between pt-gpt-partnames.h and parttypes.cc.
+
+These files are placed in a directory separate from the directory of the
+generator that reads them so as not to confuse the Go build system with
+C-language filename extensions.
+

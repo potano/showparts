@@ -1,0 +1,307 @@
+// The entries in this file settle duplicate, missing, or conflicting entries in the
+// source files.
+
+// IMPORTANT
+// The fixes here are aimed at these package versions:
+//    util-linux v. 2.41.1  (file pt-gpt-partnames.h)
+//    gptfdisk v. 1.0.9     (file parttypes.cc)
+// If updating these files from newer versions of these packages, be sure to account
+// for any changes in the definitions.  Items below may have to be adjusted.
+// The output of "go generate" indicates what inconsistencies may have been
+// introduced by the version upgrades.
+
+// Each entry in the file lists three values:  the partition-type GUID, a gptfdisk
+// partition-type code (a 16-bit unsigned integer), and the name of the partition
+// type.  The values for the type codes and descriptions found in the current file
+// for a given partition-type GUID override those read from the pt-gpt-partnames.h
+// and parttypes.cc files.
+
+// The 16-bit gptfdisk type code presents a special difficulty:  fdisk does not use
+// them, yet fdisk declares dozens of partition-type definitions absent from gdisk.
+// The solution used here is to generate new gptfdisk-like codes for these cases.
+// When the type code in this file is less than 256, it does not replace or supply
+// the type codes directly but acts as the high byte of a code to be synthesized.
+
+// gptfdisk lists for this GUID all the MBR-derived partition codes for FAT or NTFS
+// partitions.  Even in the presence of the multiple entries, the gptfdisk utilities
+// prefer the code 0x0700, which aligns with the MBR code for "HPFS/NTFS/exFAT".
+"EBD0A0A2-B9E5-4433-87C0-68B6B72699C7", 0x0700, "Microsoft basic data",
+
+// The name in fdisk is more descriptive than the one in gdisk
+"DE94BBA4-06D1-4D40-A16A-BFD50179D6AC", 0x2700, "Windows recovery environment",
+
+// The name "Plan 9 partition" in fdisk is redundant in context; prefer the shorter form
+"C91818F9-8025-47AF-89D2-F030D7000C2C", 0x3900, "Plan 9",
+
+// Choice between "Windows" and "Microsoft".  Going the gdisk way, emphasizing product
+// names
+"AF9B60A0-1431-4F62-BC68-3311714A69AD", 0x4200, "Windows LDM data",
+"5808C8AA-7E8F-42E0-85D2-E1E90434CFB3", 0x4201, "Windows LDM metadata",
+"E75CAF8F-F680-4CEE-AFA3-B001E56EFC2D", 0x4202, "Windows Storage Spaces",
+
+// Spelled out as in fdisk, but FS in all caps
+"37AFFC90-EF7D-4E96-91C3-2D7AE055B174", 0x7501, "IBM General Parallel FS",
+
+// ChromeOS: using gptfdisk names
+"3CB8E202-3B7E-47DD-8A3C-7FF2A13CFCEC", 0x7f01, "ChromeOS root",
+"09845860-705F-4BB5-B16C-8A8A099CAF52", 0x7f04, "ChromeOS mini-OS",
+
+// Linux: using gptfdisk names
+"933AC7E1-2EB4-4F13-B844-0E14E2AEF915", 0x8302, "Linux /home",
+"3B8F8425-20E0-4F3B-907F-1A25A76F98E8", 0x8306, "Linux /srv",
+"4D21B016-B534-45C2-A9FB-5C16E091FD2D", 0x8310, "Linux /var",
+"7EC6F557-3BC5-4ACA-B293-16EF5DF639D1", 0x8311, "Linux /var/tmp",
+
+// Linux: using fdisk names
+"44479540-F297-41B2-9AF7-D131D5F0458A", 0x8303, "Linux root (x86)",
+"4F68BCE3-E8CD-4DB1-96E7-FBCAF984B709", 0x8304, "Linux root (x86-64)",
+"B921B045-1DF0-41C3-AF44-4C6F280D3FAE", 0x8305, "Linux root (ARM-64)",
+"69DAD710-2CE4-4E3C-B16C-21A1D49ABED3", 0x8307, "Linux root (ARM)",
+"993D8D3D-F80E-4225-855A-9DAF8ED7EA97", 0x830A, "Linux root (IA-64)",
+"D13C5D3B-B5D1-422A-B29F-9454FDC89D76", 0x830B, "Linux root verity (x86)",
+"2C7357ED-EBD2-46D9-AEC1-23D437EC2BF5", 0x830C, "Linux root verity (x86-64)",
+"7386CDF2-203C-47A9-A498-F2ECCE45A2D6", 0x830D, "Linux root verity (ARM)",
+"DF3300CE-D69F-4C92-978C-9BFB0F38D820", 0x830E, "Linux root verity (ARM-64)",
+"86ED10D5-B607-45BB-8957-D350F23D0571", 0x830F, "Linux root verity (IA-64)",
+"75250D76-8CC6-458E-BD66-BD47CC81A812", 0x8313, "Linux /usr (x86)",
+"8484680C-9521-48C6-9C11-B0720656F69E", 0x8314, "Linux /usr (x86-64)",
+"7D0359A3-02B3-4F0A-865C-654403E70625", 0x8315, "Linux /usr (ARM)",
+"B0E01050-EE5F-4390-949A-9101B17104E9", 0x8316, "Linux /usr (ARM-64)",
+"4301D2A6-4E3B-4B2A-BB94-9E0B2C4225EA", 0x8317, "Linux /usr (IA-64)",
+"8F461B0D-14EE-4E81-9AA9-049B6FB97ABD", 0x8318, "Linux /usr verity (x86)",
+"77FF5F63-E7B6-4633-ACF4-1565B864C0E6", 0x8319, "Linux /usr verity (x86-64)",
+"C215D751-7BCD-4649-BE90-6627490A4C05", 0x831A, "Linux /usr verity (ARM)",
+"6E11A4E7-FBCA-4DED-B9E9-E1A512BB664E", 0x831B, "Linux /usr verity (ARM-64)",
+"6A491E03-3BE7-4545-8E38-83320E0EA880", 0x831C, "Linux /usr verity (IA-64)",
+
+// Linux: GUID's only in fdisk.  These require synthesized gptfdisk codes
+// These are all to be based on the MBR type 0x83, Linux
+"6523F8AE-3EB1-4E2A-A05A-18B695AE656F", 0x83,  "Linux root (Alpha)",
+"D27F46ED-2919-4CB8-BD25-9531F3C16534", 0x83,  "Linux root (ARC)",
+"77055800-792C-4F94-B39A-98C91B762BB6", 0x83,  "Linux root (LoongArch-64)",
+"37C58C8A-D913-4156-A25F-48B1B64E07F0", 0x83,  "Linux root (MIPS-32 LE)",
+"700BDA43-7A34-4507-B179-EEB93D7A7CA3", 0x83,  "Linux root (MIPS-64 LE)",
+"1AACDB3B-5444-4138-BD9E-E5C2239B2346", 0x83,  "Linux root (HPPA/PARISC)",
+"1DE3F1EF-FA98-47B5-8DCD-4A860A654D78", 0x83,  "Linux root (PPC)",
+"912ADE1D-A839-4913-8964-A10EEE08FBD2", 0x83,  "Linux root (PPC64)",
+"C31C45E6-3F39-412E-80FB-4809C4980599", 0x83,  "Linux root (PPC64LE)",
+"60D5A7FE-8E7D-435C-B714-3DD8162144E1", 0x83,  "Linux root (RISC-V-32)",
+"72EC70A6-CF74-40E6-BD49-4BDA08E8F224", 0x83,  "Linux root (RISC-V-64)",
+"08A7ACEA-624C-4A20-91E8-6E0FA67D23F9", 0x83,  "Linux root (S390)",
+"5EEAD9A9-FE09-4A1E-A1D7-520D00531306", 0x83,  "Linux root (S390X)",
+"C50CDD70-3862-4CC3-90E1-809A8C93EE2C", 0x83,  "Linux root (TILE-Gx)",
+"E18CF08C-33EC-4C0D-8246-C6C6FB3DA024", 0x83,  "Linux /usr (Alpha)",
+"7978A683-6316-4922-BBEE-38BFF5A2FECC", 0x83,  "Linux /usr (ARC)",
+"E611C702-575C-4CBE-9A46-434FA0BF7E3F", 0x83,  "Linux /usr (LoongArch-64)",
+"0F4868E9-9952-4706-979F-3ED3A473E947", 0x83,  "Linux /usr (MIPS-32 LE)",
+"C97C1F32-BA06-40B4-9F22-236061B08AA8", 0x83,  "Linux /usr (MIPS-64 LE)",
+"DC4A4480-6917-4262-A4EC-DB9384949F25", 0x83,  "Linux /usr (HPPA/PARISC)",
+"7D14FEC5-CC71-415D-9D6C-06BF0B3C3EAF", 0x83,  "Linux /usr (PPC)",
+"2C9739E2-F068-46B3-9FD0-01C5A9AFBCCA", 0x83,  "Linux /usr (PPC64)",
+"15BB03AF-77E7-4D4A-B12B-C0D084F7491C", 0x83,  "Linux /usr (PPC64LE)",
+"B933FB22-5C3F-4F91-AF90-E2BB0FA50702", 0x83,  "Linux /usr (RISC-V-33)",
+"BEAEC34B-8442-439B-A40B-984381ED097D", 0x83,  "Linux /usr (RISC-V-64)",
+"CD0F869B-D0FB-4CA0-B141-9EA87CC78D66", 0x83,  "Linux /usr (S390)",
+"8A4F5770-50AA-4ED3-874A-99B710DB6FEA", 0x83,  "Linux /usr (S390X)",
+"55497029-C7C1-44CC-AA39-815ED1558630", 0x83,  "Linux /usr (TILE-Gx)",
+"FC56D9E9-E6E5-4C06-BE32-E74407CE09A5", 0x83,  "Linux root verity (Alpha)",
+"24B2D975-0F97-4521-AFA1-CD531E421B8D", 0x83,  "Linux root verity (ARC)",
+"F3393B22-E9AF-4613-A948-9D3BFBD0C535", 0x83,  "Linux root verity (LoongArch-64)",
+"D7D150D2-2A04-4A33-8F12-16651205FF7B", 0x83,  "Linux root verity (MIPS-32 LE)",
+"16B417F8-3E06-4F57-8DD2-9B5232F41AA6", 0x83,  "Linux root verity (MIPS-64 LE)",
+"D212A430-FBC5-49F9-A983-A7FEEF2B8D0E", 0x83,  "Linux root verity (HPPA/PARISC)",
+"98CFE649-1588-46DC-B2F0-ADD147424925", 0x83,  "Linux root verity (PPC)",
+"9225A9A3-3C19-4D89-B4F6-EEFF88F17631", 0x83,  "Linux root verity (PPC64)",
+"906BD944-4589-4AAE-A4E4-DD983917446A", 0x83,  "Linux root verity (PPC64LE)",
+"AE0253BE-1167-4007-AC68-43926C14C5DE", 0x83,  "Linux root verity (RISC-V-32)",
+"B6ED5582-440B-4209-B8DA-5FF7C419EA3D", 0x83,  "Linux root verity (RISC-V-64)",
+"7AC63B47-B25C-463B-8DF8-B4A94E6C90E1", 0x83,  "Linux root verity (S390)",
+"B325BFBE-C7BE-4AB8-8357-139E652D2F6B", 0x83,  "Linux root verity (S390X)",
+"966061EC-28E4-4B2E-B4A5-1F0A825A1D84", 0x83,  "Linux root verity (TILE-Gx)",
+"8CCE0D25-C0D0-4A44-BD87-46331BF1DF67", 0x83,  "Linux /usr verity (Alpha)",
+"FCA0598C-D880-4591-8C16-4EDA05C7347C", 0x83,  "Linux /usr verity (ARC)",
+"F46B2C26-59AE-48F0-9106-C50ED47F673D", 0x83,  "Linux /usr verity (LoongArch-64)",
+"46B98D8D-B55C-4E8F-AAB3-37FCA7F80752", 0x83,  "Linux /usr verity (MIPS-32 LE)",
+"3C3D61FE-B5F3-414D-BB71-8739A694A4EF", 0x83,  "Linux /usr verity (MIPS-64 LE)",
+"5843D618-EC37-48D7-9F12-CEA8E08768B2", 0x83,  "Linux /usr verity (HPPA/PARISC)",
+"DF765D00-270E-49E5-BC75-F47BB2118B09", 0x83,  "Linux /usr verity (PPC)",
+"BDB528A5-A259-475F-A87D-DA53FA736A07", 0x83,  "Linux /usr verity (PPC64)",
+"EE2B9983-21E8-4153-86D9-B6901A54D1CE", 0x83,  "Linux /usr verity (PPC64LE)",
+"CB1EE4E3-8CD0-4136-A0A4-AA61A32E8730", 0x83,  "Linux /usr verity (RISC-V-32)",
+"8F1056BE-9B05-47C4-81D6-BE53128E5B54", 0x83,  "Linux /usr verity (RISC-V-64)",
+"B663C618-E7BC-4D6D-90AA-11B756BB1797", 0x83,  "Linux /usr verity (S390)",
+"31741CC4-1A2A-4111-A581-E00B447D2D06", 0x83,  "Linux /usr verity (S390X)",
+"2FB4BF56-07FA-42DA-8132-6B139F2026AE", 0x83,  "Linux /usr verity (TILE-Gx)",
+"5996FC05-109C-48DE-808B-23FA0830B676", 0x83,  "Linux root verity sign. (x86)",
+"41092B05-9FC8-4523-994F-2DEF0408B176", 0x83,  "Linux root verity sign. (x86-64)",
+"D46495B7-A053-414F-80F7-700C99921EF8", 0x83,  "Linux root verity sign. (Alpha)",
+"143A70BA-CBD3-4F06-919F-6C05683A78BC", 0x83,  "Linux root verity sign. (ARC)",
+"42B0455F-EB11-491D-98D3-56145BA9D037", 0x83,  "Linux root verity sign. (ARM)",
+"6DB69DE6-29F4-4758-A7A5-962190F00CE3", 0x83,  "Linux root verity sign. (ARM-64)",
+"E98B36EE-32BA-4882-9B12-0CE14655F46A", 0x83,  "Linux root verity sign. (IA-64)",
+"5AFB67EB-ECC8-4F85-AE8E-AC1E7C50E7D0", 0x83,  "Linux root verity sign. (LoongArch-64)",
+"C919CC1F-4456-4EFF-918C-F75E94525CA5", 0x83,  "Linux root verity sign. (MIPS-32 LE)",
+"904E58EF-5C65-4A31-9C57-6AF5FC7C5DE7", 0x83,  "Linux root verity sign. (MIPS-64 LE)",
+"15DE6170-65D3-431C-916E-B0DCD8393F25", 0x83,  "Linux root verity sign. (HPPA/PARISC)",
+"1B31B5AA-ADD9-463A-B2ED-BD467FC857E7", 0x83,  "Linux root verity sign. (PPC)",
+"F5E2C20C-45B2-4FFA-BCE9-2A60737E1AAF", 0x83,  "Linux root verity sign. (PPC64)",
+"D4A236E7-E873-4C07-BF1D-BF6CF7F1C3C6", 0x83,  "Linux root verity sign. (PPC64LE)",
+"3A112A75-8729-4380-B4CF-764D79934448", 0x83,  "Linux root verity sign. (RISC-V-32)",
+"EFE0F087-EA8D-4469-821A-4C2A96A8386A", 0x83,  "Linux root verity sign. (RISC-V-64)",
+"3482388E-4254-435A-A241-766A065F9960", 0x83,  "Linux root verity sign. (S390)",
+"C80187A5-73A3-491A-901A-017C3FA953E9", 0x83,  "Linux root verity sign. (S390X)",
+"B3671439-97B0-4A53-90F7-2D5A8F3AD47B", 0x83,  "Linux root verity sign. (TILE-Gx)",
+"974A71C0-DE41-43C3-BE5D-5C5CCD1AD2C0", 0x83,  "Linux /usr verity sign. (x86)",
+"E7BB33FB-06CF-4E81-8273-E543B413E2E2", 0x83,  "Linux /usr verity sign. (x86-64)",
+"5C6E1C76-076A-457A-A0FE-F3B4CD21CE6E", 0x83,  "Linux /usr verity sign. (Alpha)",
+"94F9A9A1-9971-427A-A400-50CB297F0F35", 0x83,  "Linux /usr verity sign. (ARC)",
+"D7FF812F-37D1-4902-A810-D76BA57B975A", 0x83,  "Linux /usr verity sign. (ARM)",
+"C23CE4FF-44BD-4B00-B2D4-B41B3419E02A", 0x83,  "Linux /usr verity sign. (ARM-64)",
+"8DE58BC2-2A43-460D-B14E-A76E4A17B47F", 0x83,  "Linux /usr verity sign. (IA-64)",
+"B024F315-D330-444C-8461-44BBDE524E99", 0x83,  "Linux /usr verity sign. (LoongArch-64)",
+"3E23CA0B-A4BC-4B4E-8087-5AB6A26AA8A9", 0x83,  "Linux /usr verity sign. (MIPS-32 LE)",
+"F2C2C7EE-ADCC-4351-B5C6-EE9816B66E16", 0x83,  "Linux /usr verity sign. (MIPS-64 LE)",
+"450DD7D1-3224-45EC-9CF2-A43A346D71EE", 0x83,  "Linux /usr verity sign. (HPPA/PARISC)",
+"7007891D-D371-4A80-86A4-5CB875B9302E", 0x83,  "Linux /usr verity sign. (PPC)",
+"0B888863-D7F8-4D9E-9766-239FCE4D58AF", 0x83,  "Linux /usr verity sign. (PPC64)",
+"C8BFBD1E-268E-4521-8BBA-BF314C399557", 0x83,  "Linux /usr verity sign. (PPC64LE)",
+"C3836A13-3137-45BA-B583-B16C50FE5EB4", 0x83,  "Linux /usr verity sign. (RISC-V-32)",
+"D2F9000A-7A18-453F-B5CD-4D32F77A7B32", 0x83,  "Linux /usr verity sign. (RISC-V-64)",
+"17440E4F-A8D0-467F-A46E-3912AE6EF2C5", 0x83,  "Linux /usr verity sign. (S390)",
+"3F324816-667B-46AE-86EE-9B0C0C6C11B4", 0x83,  "Linux /usr verity sign. (S390X)",
+"4EDE75E2-6CCC-4CC8-B9C7-70334B087510", 0x83,  "Linux /usr verity sign. (TILE-Gx)",
+
+// Intel Fast Flash or Rapid Start: hibernation partition with gptfdisk type
+// 0x8400.  This follows the MBR code 0x84.  Chosen name makes purpose clear
+"D3BFE2DE-3DAF-11DF-BA40-E3A556D89593", 0x8400, "Intel hibernation (Rapid Start)",
+
+// Settle a description conflict among the Android partition types
+"5594C694-C871-4B5F-90B1-690A6F68E0F7", 0xa039, "Android cache 2",
+
+// BSD formerly used a setup called "disklabel" as an extended partition table
+// https://man.freebsd.org/cgi/man.gci?gpart(8) notes that use of the the disklabel
+// scheme under GPT is deprecated.  The same document shows 0xa5 as the MBR
+// partition type, so of 0xa500 or 0xa900, the former is the type code to use.
+// The 0xa900 code echoes the MBR 0xa9 code of NetBSD, which evidently uses the
+// same disklabel setup.
+"516E7CB4-6ECF-11D6-8FF8-00022D09712B", 0xa500, "FreeBSD/NetBSD disklabel",
+
+// Prefer the gptfdisk name since it is more descriptive
+"516E7CB8-6ECF-11D6-8FF8-00022D09712B", 0xa505, "FreeBSD Vinum/RAID",
+
+// Prefer fdisk's use of "MidnightBSD" since that is what that project uses
+"85D5E45A-237C-11E1-B4B3-E89A8F7FC3A7", 0xa580, "MidnightBSD data",
+"85D5E45E-237C-11E1-B4B3-E89A8F7FC3A7", 0xa581, "MidnightBSD boot",
+"85D5E45B-237C-11E1-B4B3-E89A8F7FC3A7", 0xa582, "MidnightBSD swap",
+"0394Ef8B-237E-11E1-B4B3-E89A8F7FC3A7", 0xa583, "MidnightBSD UFS",
+"85D5E45D-237C-11E1-B4B3-E89A8F7FC3A7", 0xa584, "MidnightBSD ZFS",
+"85D5E45C-237C-11E1-B4B3-E89A8F7FC3A7", 0xa585, "MidnightBSD Vinum",
+
+// OpenBSD has its own disklabel setup, which evidently is not deprecated
+"824CC7A0-36A8-11E3-890A-952519AD3F61", 0xa600, "OpenBSD disklabel",
+
+// Prefer fdisk's name, which follows Apple's documentation
+// https://developer.apple.com/library/archive/technotes/tn2166/_index.html
+"426F6F74-0000-11AA-AA11-00306543ECAC", 0xab00, "Apple boot",
+
+// Other Apple fixes: prefer fdisk
+"5265636F-7665-11AA-AA11-00306543ECAC", 0xaf04, "Apple TV recovery",
+"53746F72-6167-11AA-AA11-00306543ECAC", 0xaf05, "Apple Core Storage",
+"69646961-6700-11AA-AA11-00306543ECAC", 0xaf0b, "Apple Silicon boot",
+"52637672-7900-11AA-AA11-00306543ECAC", 0xaf0c, "Apple Silicon recovery",
+
+// U-Boot: prefer gpdfdisk name
+"3DE21764-95BD-54BD-A5C3-4ABE786F38A8", 0xb000, "U-Boot boot loader",
+
+// QNX Power Safe FS
+// https://get.qnx.com/developers/docs/7.0.0/index.html#com.qnx.doc.neutrino.user_guide/topic/fsystems_QNX6_filesystem.html
+// Prefer gptfdisk name but add "FS" to indicate functionality
+"CEF5A9AD-73BC-4601-89F3-CDEEEEE321A1", 0xb300, "QNX6 Power-Safe FS",
+
+// Solaris: prefer gptfdisk names
+"6A898CC3-1DD2-11B2-99A6-080020736631", 0xbf01, "Solaris /usr & Mac ZFS",
+"6A945A3B-1DD2-11B2-99A6-080020736631", 0xbf07, "Solaris Reserved 1",
+"6A9630D1-1DD2-11B2-99A6-080020736631", 0xbf08, "Solaris Reserved 2",
+"6A980767-1DD2-11B2-99A6-080020736631", 0xbf09, "Solaris Reserved 3",
+"6A96237F-1DD2-11B2-99A6-080020736631", 0xbf0a, "Solaris Reserved 4",
+"6A8D2AC7-1DD2-11B2-99A6-080020736631", 0xbf0b, "Solaris Reserved 5",
+
+// ONIE (Open Network Install Environment)
+// gptfdisk defines secondary type codes; one is a fallback.
+// Use the original codes
+"7412F7D5-A156-4B13-81DC-867174929325", 0x3000, "ONIE boot",
+"D4E6E2CD-4469-46F3-B5CB-1BFF57AFC149", 0x3001, "ONIE config",
+
+// XBOOTLDR: an incredible piece of overengineering specified by the UAPI Group
+// Its main consumer is systemd-boot, yet even there it is optional
+"BC13C2FF-59E6-4262-A352-B275FD6F7172", 0xea00, "XBOOTLDR /boot partition",
+
+// Sony: use gptfdisk name
+"F4019732-066E-4E12-8273-346C5641494F", 0xed00, "Sony system partition",
+
+// Lenovo: use gptfdisk name
+"BFBFAFE7-A34F-448A-9A5B-6213EB736C22", 0xed01, "Lenovo system partition",
+
+// ESP: expand the name to match the abbreviation
+// Note that Fushcia also claims this GUID using the description "Fushcia ESP".
+// It is part of the GPT standard; is not their type to redefine.
+"C12A7328-F81F-11D2-BA4B-00A0C93EC93B", 0xef00, "EFI System Partition (ESP)",
+
+// Second-stage BIOS bootloader code for GPT systems
+// GRUB2 uses this to allow BIOS systems to boot from GPT disks
+// Adjust name to reflect this
+"21686148-6449-6E6F-744E-656564454649", 0xef02, "BIOS boot loader",
+
+// CEPH: prefer gptfdisk names
+"4FBD7E29-9D25-41B8-AFD0-5EC00CEFF05D", 0xf801, "Ceph dm-crypt OSD",
+"45B0969E-9B03-4F30-B4C6-B4B80CEFF106", 0xf802, "Ceph journal",
+"45B0969E-9B03-4F30-B4C6-5EC00CEFF106", 0xf803, "Ceph dm-crypt journal",
+"89C57F98-2FE5-4DC0-89C1-5EC00CEFF2BE", 0xf805, "Ceph dm-crypt disk in creation",
+
+// VMWare: prefer gptfdisk
+"AA31E02A-400F-11DB-9590-000C2911D1B8", 0xfb00, "VMWare VMFS",
+"9198EFFC-31C0-11DB-8F78-000C2911D1B8", 0xfb01, "VMWare reserved",
+
+// VMWare: GUID's only in fdisk.  These require synthesized gptfdisk codes
+// We skip ahead in the 0xfbxx range to avoid future collisions
+"381CFCCC-7288-11E0-92EE-000C2911D0B2", 0xfb,  "VMWare Virtual SAN",
+"77719A0C-A4A0-11E3-A47E-000C29745A24", 0xfb,  "VMWare Virsto",
+
+// VMWare: prefer fdisk
+"9D275380-40AD-11DB-BF97-000C2911D1B8", 0xfc00, "VMWare Diagnostic",
+
+// HiFive bootloaders: in fdisk only; need to synthesize type codes
+// Use the 0xEF range already used by the ESP and the BIOS boot loader
+"5B193300-FC78-40CD-8002-E86C45580B47", 0xef,  "HiFive FSBL",
+"2E54B353-1271-4842-806F-E436D6AF6985", 0xef,  "HiFive BBL",
+
+// Marvell Armada: in fdisk only: need to synthesize a type code
+// Use the 0xEF range already used by the ESP and the BIOS boot loader
+"6828311A-BA55-42A4-BCDE-A89BB5EDECAE", 0xef,  "Marvell Armada 3700 Boot partition",
+
+// Dragonfly BSD: this distro seems never to have had an MBR partition type;
+// it may have skipped MBR partitioning altogether.  GPT support was added
+// in 2007.  These partitions are defined only in fdisk; they need a new
+// range of type codes.  Assign a new MBR base code, 0xAA, adjacent to the
+// other BSD flavors.
+"9D087404-1CA5-11DC-8817-01301BB8A9F5", 0xaa,  "DragonFlyBSD Label32",
+"9D58FDBD-1CA5-11DC-8817-01301BB8A9F5", 0xaa,  "DragonFlyBSD Swap",
+"9D94CE7C-1CA5-11DC-8817-01301BB8A9F5", 0xaa,  "DragonFlyBSD UFS1",
+"9DD4478F-1CA5-11DC-8817-01301BB8A9F5", 0xaa,  "DragonFlyBSD Vinum",
+"DBD5211B-1CA5-11DC-8817-01301BB8A9F5", 0xaa,  "DragonFlyBSD CCD",
+"3D48CE54-1D16-11DC-8696-01301BB8A9F5", 0xaa,  "DragonFlyBSD Label64",
+"BD215AB2-1D16-11DC-8696-01301BB8A9F5", 0xaa,  "DragonFlyBSD Legacy",
+"61DC63AC-6E38-11DC-8513-01301BB8A9F5", 0xaa,  "DragonFlyBSD HAMMER",
+"5CBB9AD1-862D-11DC-A94D-01301BB8A9F5", 0xaa,  "DragonFlyBSD HAMMER2",
+
+// Atari TOS: partition type only in fdisk; no corresponding MBR code exists.
+// The other Atari TOS type from fdisk is present in gptfdisk; that has code
+// 0xa200.  This is a basis for a synthesized type code.
+"35540011-B055-499F-842D-C69AECA357B7", 0xa2,  "Atari TOS raw data (XHDI)",
+
+// Minix:  entry in fdisk only.  Minix has two types defined for MBR: 0x80 and 0x81.
+// The 0x80 type is for "Old Minix", meaning versions before 1.4b, which dates from
+// around 1990--before the definition of GPT.  The synthesized gptfdisk typecode
+// should therefore be 0x8100.
+"481B2A38-0561-420B-B72A-F1C4988EFC16", 0x81, "Minix filesystem",
+
