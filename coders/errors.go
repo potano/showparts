@@ -37,5 +37,6 @@ func scanError(context string, msg string) error {
 
 var (
 	ErrNotGPT = errors.New("not a GPT")
+	ErrMultipleGPTs = errors.New("multiple GPT's found")
 )
 

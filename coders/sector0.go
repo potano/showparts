@@ -10,9 +10,17 @@ import (
 )
 
 
+const (
+	MBRAtt_protective = 1 << iota
+	MBRAtt_ESP
+	MBRAtt_bootable
+	MBRAtt_extended
+	MBRAtt_copy_protected
+)
+
+
 type Sector0 struct {
-	IsProtectiveMBR bool
-	IsCopyProtected bool
+	AttMask int
 	Signature uint32
 	PartitionTableCapacity int
 	Partitions []MBR_entry
@@ -43,6 +51,9 @@ const ptableStart = 0x1BE
 const bootsigOffset = 0x1FE
 const copyProtectIndicatorValue = 0x5A5A
 const protectivePartitionType = 0xEE
+const efiSystemPartitionType = 0xEF
+const extendedPartitionType = 5
+const w95ExtendedPartitionType = 15
 const expectedSignature = 0xAA55
 
 
@@ -79,7 +90,9 @@ func DecodeSector0(buf []byte) (Sector0, error) {
 		return sec0, notBootSectorError()
 	}
 	sec0.Signature = mbr.DiskSig
-	sec0.IsCopyProtected = mbr.CPFlag == copyProtectIndicatorValue
+	if mbr.CPFlag == copyProtectIndicatorValue {
+		sec0.AttMask |= MBRAtt_copy_protected
+	}
 	sec0.PartitionTableCapacity = partitionTableSize
 	var partitions []MBR_entry
 	for pX := 0; pX < partitionTableSize; pX++ {
@@ -96,8 +109,16 @@ func DecodeSector0(buf []byte) (Sector0, error) {
 		entry.Start_LBA = mbr.PartTable[pX].LBA
 		entry.NumSectors = mbr.PartTable[pX].NumSectors
 		partitions = append(partitions, entry)
-		if tp == protectivePartitionType {
-			sec0.IsProtectiveMBR = true
+		switch tp {
+		case protectivePartitionType:
+			sec0.AttMask |= MBRAtt_protective
+		case efiSystemPartitionType:
+			sec0.AttMask |= MBRAtt_ESP
+		case extendedPartitionType, w95ExtendedPartitionType:
+			sec0.AttMask |= MBRAtt_extended
+		}
+		if entry.Boot {
+			sec0.AttMask |= MBRAtt_bootable
 		}
 	}
 	sec0.Partitions = partitions
@@ -113,9 +134,53 @@ func decodeCHS(targ *MBR_CHS, src [3]byte) {
 
 
 
+
+func IsExtendedPartitionType(tp uint16) bool {
+	return tp == extendedPartitionType || tp == w95ExtendedPartitionType
+}
+
+
+func (s Sector0) ExtendedEntry() *MBR_entry {
+	for _, p := range s.Partitions {
+		if IsExtendedPartitionType(uint16(p.Type)) {
+			return &p
+		}
+	}
+	return nil
+}
+
+
+
+
+func (s Sector0) IsProtectiveMBR() bool {
+	return s.AttMask & MBRAtt_protective > 0
+}
+
+func (s Sector0) HasESP() bool {
+	return s.AttMask & MBRAtt_ESP > 0
+}
+
+func (s Sector0) IsBootable() bool {
+	return s.AttMask & MBRAtt_bootable > 0
+}
+
+func (s Sector0) HasExtendedPartition() bool {
+	return s.AttMask & MBRAtt_extended > 0
+}
+
+func (s Sector0) IsCopyProtected() bool {
+	return s.AttMask & MBRAtt_copy_protected > 0
+}
+
+
+
+
 func DumpSector0Info(s0 Sector0, outfh io.Writer, leftpad string) {
-	fmt.Fprintf(outfh, "%sIs protective MBR: %t\n", leftpad, s0.IsProtectiveMBR)
-	fmt.Fprintf(outfh, "%sIs copy protected?: %t\n", leftpad, s0.IsCopyProtected)
+	fmt.Fprintf(outfh, "%sIs protective MBR: %t\n", leftpad, s0.IsProtectiveMBR())
+	fmt.Fprintf(outfh, "%sHas EFI System Partition: %t\n", leftpad, s0.HasESP())
+	fmt.Fprintf(outfh, "%sIs bootable: %t\n", leftpad, s0.IsBootable())
+	fmt.Fprintf(outfh, "%sHas extended partition: %t\n", leftpad, s0.HasExtendedPartition())
+	fmt.Fprintf(outfh, "%sIs copy protected: %t\n", leftpad, s0.IsCopyProtected())
 	fmt.Fprintf(outfh, "%sDisk signature: %08X\n", leftpad, s0.Signature)
 	fmt.Fprintf(outfh, "%sPartition-table capacity: %d\n", leftpad, s0.PartitionTableCapacity)
 	fmt.Fprintf(outfh, "%sPartitions:\n", leftpad)

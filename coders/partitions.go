@@ -62,6 +62,35 @@ func (mbr Sector0) DecodePartitionTable(sectorSize int) Partitions {
 }
 
 
+/*
+ * Generate Partition entry for logical partition specified in an extended MBR record.
+ * Returns only the payload; does not return an entry for a pointer to another EMBR record.
+ * Requires an index value, an LBA offset, and an MBR signature as well as a sector size.
+ */
+func (s0 Sector0) DecodeExtendedPartitionTable(sectorSize, index int, lbaOffset uint64,
+		signature uint32) Partitions {
+	var partitions []Partition
+	for partX, mpart := range s0.Partitions {
+		if partX > 1 {	// Only the first two entries are defined for EMBR records
+			break
+		}
+		if !IsExtendedPartitionType(uint16(mpart.Type)) {
+			startLBA := uint64(mpart.Start_LBA) + lbaOffset
+			partitions = append(partitions, Partition{
+				Index: index,
+				TypeCode: uint16(mpart.Type),
+				PartUUID: fmt.Sprintf("%08x-%02d", signature, index),
+				StartLBA: startLBA,
+				EndLBA: startLBA + uint64(mpart.NumSectors) - 1,
+				SizeSectors: uint(mpart.NumSectors),
+				SizeBytes: uint(mpart.NumSectors) * uint(sectorSize),
+			})
+			index++
+		}
+	}
+	return partitions
+}
+
 
 
 

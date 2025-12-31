@@ -58,31 +58,36 @@ type XGPTHeader struct {
 func DecodeGPT_Header(buf []byte, assertedSectorSize int) (GPT_Header, error) {
 	var gpth GPT_Header
 	var raw XGPTHeader
-	found := false
 	var testableSectorSizes []int
 	if assertedSectorSize > 0 {
 		testableSectorSizes = []int{assertedSectorSize}
 	} else {
-		testableSectorSizes = []int{minimumSectorSize, bigSectorSize}
+		testableSectorSizes = []int{NormalSectorSize, LargeSectorSize}
 	}
-	var sectorSize int
-	for _, sectorSize = range testableSectorSizes {
-		if len(buf) < sectorSize * 2 {
-			return gpth, tooShortError("GPT header", sectorSize * 2)
+	var sectorSize, sizesFound int
+	for _, testSize := range testableSectorSizes {
+		if len(buf) < testSize * 2 {
+			return gpth, tooShortError("GPT header", testSize * 2)
 		}
-		_, err := binary.Decode(buf[sectorSize:], binary.LittleEndian, &raw)
+		_, err := binary.Decode(buf[testSize:], binary.LittleEndian, &raw)
 		if err != nil {
 			return gpth, decoderError("GPT header", err)
 		}
 		if bytes.Compare(raw.Signature[:], GPT_header_signature) == 0 &&
 			raw.HeaderLBA == GPT_header_LBA &&
 			raw.HeaderSize >= minGPT_header_size {
-				found = true
-				break
+				sizesFound++
+				sectorSize = testSize
 		}
 	}
-	if !found {
+	if sizesFound == 0 {
 		return gpth, ErrNotGPT
+	}
+	if sizesFound > 1 {
+		return gpth, ErrMultipleGPTs
+	}
+	if len(testableSectorSizes) > 1 {
+		binary.Decode(buf[sectorSize:], binary.LittleEndian, &raw)
 	}
 	gpth.SectorSize = sectorSize
 	gpth.RevisionNumber = fmt.Sprintf("%d.%d", raw.RevisionWhole, raw.RevisionFrac)

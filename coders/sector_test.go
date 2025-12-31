@@ -12,7 +12,7 @@ func Test_sector0(t *testing.T) {
 	buf := make([]byte, 512)
 	for _, f := range []struct{file string; s0 Sector0} {
 		// sample1: MBR w/ extlinux on EXT2 boot partition mounting root on LVM
-		{"sample1.img", Sector0{false, false, 0x908633DB, 4, []MBR_entry{
+		{"sample1.img", Sector0{4, 0x908633DB, 4, []MBR_entry{
 			MBR_entry{1, 0x83, true, MBR_CHS{0, 32, 33}, MBR_CHS{130, 170, 40},
 				2048, 2097152},
 			MBR_entry{2, 0x82, false, MBR_CHS{130, 170, 41}, MBR_CHS{151, 0, 41},
@@ -20,15 +20,15 @@ func Test_sector0(t *testing.T) {
 			MBR_entry{3, 0x8E, false, MBR_CHS{151, 0, 42}, MBR_CHS{769, 80, 63},
 				18876416, 1934648752}}}},
 		// sample2: Hybrid MBR+GPT dual-mode Grub multiboot USB stick
-		{"sample2.img", Sector0{true, false, 0, 4, []MBR_entry{
+		{"sample2.img", Sector0{1, 0, 4, []MBR_entry{
 			MBR_entry{1, 0xEE, false, MBR_CHS{0, 0, 2}, MBR_CHS{1023, 255, 63},
 				1, 121143295}}}},
 		// sample3: GPT dual-mode Grub for x86 OpenWRT
-		{"sample3.img", Sector0{true, false, 0x4C5AF05C, 4, []MBR_entry{
+		{"sample3.img", Sector0{1, 0x4C5AF05C, 4, []MBR_entry{
 			MBR_entry{1, 0xEE, false, MBR_CHS{0, 0, 2}, MBR_CHS{15, 99, 38},
 				1, 246303}}}},
 		// sample4: GPT 4096-byte sectors
-		{"sample4.img", Sector0{true, false, 0x00000000, 4, []MBR_entry{
+		{"sample4.img", Sector0{1, 0x00000000, 4, []MBR_entry{
 			MBR_entry{1, 0xEE, false, MBR_CHS{0, 0, 2}, MBR_CHS{1023, 255, 63},
 				1, 246303}}}},
 	} {
@@ -45,11 +45,9 @@ func Test_sector0(t *testing.T) {
 		if err != nil {
 			t.Errorf("Decoder error: %s", err)
 		}
-		if s0.IsProtectiveMBR != f.s0.IsProtectiveMBR {
-			t.Errorf("%s: expected IsProtectiveMBR=%t", f.file, f.s0.IsProtectiveMBR)
-		}
-		if s0.IsCopyProtected != f.s0.IsCopyProtected {
-			t.Errorf("%s: expected IsCopyProtected=%t", f.file, f.s0.IsCopyProtected)
+		if s0.AttMask != f.s0.AttMask {
+			t.Errorf("%s: expected AttMask=%x, got %x", f.file, f.s0.AttMask,
+				s0.AttMask)
 		}
 		if s0.Signature != f.s0.Signature {
 			t.Errorf("%s: expected Signature %08X, got %08X", f.file,

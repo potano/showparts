@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"flag"
 	"path"
-	"sort"
 
 	"potano.showparts/coders"
+	"potano.showparts/drive"
 	"potano.showparts/streamReader"
 )
 
@@ -83,7 +83,7 @@ func main() {
 	}
 
 	var inputFile string
-	var outputSpecs []exportItemType
+	var outputSpecs []drive.ExportItemType
 	args := flag.Args()
         if len(args) > 0 {
                 inputFile = args[0]
@@ -91,7 +91,7 @@ func main() {
                         if !extractMode {
                                 fatal("partitions set for extraction but -extract flag not set")
                         }
-                        outputSpecs, err = makeExportItemListFromSpecs(args[1:])
+                        outputSpecs, err = drive.MakeExportItemListFromSpecs(args[1:])
                         if err != nil {
                                 fatal(err)
                         }
@@ -135,56 +135,72 @@ func main() {
 	defer reader.Close()
 
 
-	sourceinfo, err := decodeDiskImageHeader(reader, useMBR, useGPT, ss512, ss4K)
+	sourceinfo, err := drive.DecodeDiskImageHeader(reader, ss512, ss4K)
 	if err != nil {
 		fatal(err)
 	}
 
 
-	haveGPT := sourceinfo.gpt != nil
+	if !extractMode {
+		err := sourceinfo.ResolvePartitions(useMBR, useGPT)
+		if err != nil {
+			fatal(err)
+		}
+	}
+	haveGPT := sourceinfo.HasGPT()
 	if showDetails {
-		if haveGPT && sourceinfo.mbr.IsProtectiveMBR {
+		if sourceinfo.MBRType == drive.MBRType_protective {
 			fmt.Println("Protective Master Boot Record")
+		} else if sourceinfo.HasHybridMBR() {
+			fmt.Println("Hybrid Master Boot Record")
 		} else {
 			fmt.Println("Master Boot Record")
 		}
-		coders.DumpSector0Info(sourceinfo.mbr, os.Stdout, "  ")
+		coders.DumpSector0Info(sourceinfo.Mbr, os.Stdout, "  ")
 		if haveGPT && !useMBR {
 			fmt.Println("\nGPT Header record")
-			coders.DumpGPTHeaderInfo(*sourceinfo.gpt, os.Stdout, "")
+			coders.DumpGPTHeaderInfo(sourceinfo.Gpt, os.Stdout, "")
                         fmt.Println("\nGPT partition details")
 		} else {
-			fmt.Printf("\nMBR partition details (using sectors of %d bytes",
-				sourceinfo.mbrSectorSize)
+			fmt.Printf("\nMBR partition details (using sectors of %d bytes)\n",
+				sourceinfo.SectorSize)
 		}
-		sourceinfo.partitions.DetailedListing(os.Stdout, "  ")
+		sourceinfo.Partitions.DetailedListing(os.Stdout, "  ")
 	} else if showInfo {
-		str := "MBR is"
-		if !sourceinfo.mbr.IsProtectiveMBR {
-			str += " not"
+		var str string
+		switch sourceinfo.MBRType {
+		case drive.MBRType_protective:
+			str = "MBR is a protective MBR"
+		case drive.MBRType_empty:
+			str = "MBR is empty"
+		default:
+			if sourceinfo.HasHybridMBR() {
+				str = "MBR is a hybrid MBR"
+			} else {
+				str = "MBR is a normal MBR"
+			}
 		}
-		str += " a protective MBR; "
 		if haveGPT {
-			str += "GPT exists"
+			str += "; GPT exists"
 			if useMBR {
 				str += " but using MBR"
 			}
 		} else {
-			str += "GPT does not exist"
+			str += "; GPT does not exist"
 		}
 		fmt.Println(str)
 		if haveGPT && !useMBR {
-			gpth := *sourceinfo.gpt
+			gpth := sourceinfo.Gpt
 			fmt.Println("\nDisklabel type: GPT")
 			fmt.Printf("Disk identifier: %s\n", gpth.DiskGUID)
 			fmt.Printf("Sector size: %d\n\n", gpth.SectorSize)
 		} else {
 			fmt.Println("\nDisklabel type: MBR")
-			fmt.Printf("Disk identifier: 0x%08x\n", sourceinfo.mbr.Signature)
+			fmt.Printf("Disk identifier: 0x%08x\n", sourceinfo.Mbr.Signature)
 			fmt.Printf("MBR partition details (using sectors of %d bytes)\n",
-				sourceinfo.mbrSectorSize)
+				sourceinfo.SectorSize)
 		}
-		sourceinfo.partitions.SummaryTable(os.Stdout, "")
+		sourceinfo.Partitions.SummaryTable(os.Stdout, "")
 	} else if useGPT && !haveGPT {
 		fmt.Println("-useGPT given on command line but no GPT disk label present")
 		return
@@ -192,11 +208,11 @@ func main() {
 
 
 	if extractMode && len(outputSpecs) > 0 {
-		exports, err := makeExportItemStrategy(sourceinfo, outputSpecs)
+		exports, err := sourceinfo.MakeExportItemStrategy(outputSpecs, useMBR, useGPT)
 		if err != nil {
 			fatal(err)
 		}
-		err = exportSelectedPartitions(reader, sourceinfo, exports)
+		err = sourceinfo.ExportSelectedPartitions(exports)
 		if err != nil {
 			fatal(err)
 		}
@@ -216,195 +232,5 @@ func fatal(msg any, parms... any) {
         }
         fmt.Fprintln(os.Stderr, "")
         os.Exit(1)
-}
-
-
-
-
-
-type sourceinfoType struct {
-	mbr coders.Sector0
-	mbrSectorSize int
-	gpt *coders.GPT_Header
-	partitions coders.Partitions
-}
-
-
-func decodeDiskImageHeader(reader *streamReader.Sfile, useMBR, useGPT, ss512, ss4K bool,
-		) (sourceinfoType, error) {
-	contents := make([]byte, coders.MinimumHeaderFetchLength)
-	var gpth coders.GPT_Header
-	var sit sourceinfoType
-	err := reader.ReadAt(contents, 0)
-	if err != nil {
-		return sit, fmt.Errorf("%s reading file header", err)
-	}
-	s0, err := coders.DecodeSector0(contents)
-	if err != nil {
-		return sit, reader.Errorf("%s decoding sector 0", err)
-	}
-	sit.mbr = s0
-	haveGPT := false
-	if !useMBR {
-		var trySize int
-		if (ss512 || ss4K) && (ss512 != ss4K) {
-			if ss512 {
-				trySize = 512
-			} else {
-				trySize = 4096
-			}
-		}
-		gpth, err = coders.DecodeGPT_Header(contents, trySize)
-		if err == nil {
-			sit.gpt = &gpth
-			haveGPT = true
-		} else if useGPT {
-			return sit, reader.Errorf("%s decoding GPT header", err)
-		}
-	}
-
-	var partitions coders.Partitions
-	if useMBR || !haveGPT {
-		if ss4K && !ss512 {
-			sit.mbrSectorSize = 4096
-		} else {
-			sit.mbrSectorSize = 512
-		}
-		partitions = s0.DecodePartitionTable(sit.mbrSectorSize)
-	} else {
-		offset := int(gpth.PartitionTableLBA) * gpth.SectorSize
-		buf := make([]byte, int(gpth.PartitionTableSizeBytes))
-		err = reader.ReadAt(buf, offset)
-		if err != nil {
-			return sit, fmt.Errorf("%s reading partition table", err)
-		}
-		partitions, err = gpth.DecodePartitionTable(buf)
-		if err != nil {
-			return sit, fmt.Errorf("%s reading GPT partition table", err)
-		}
-	}
-	sit.partitions = partitions
-	return sit, nil
-}
-
-
-
-
-
-
-type exportItemType struct {
-        index int
-        filename string
-        startOffset, endOffset uint64
-}
-
-func makeExportItemListFromSpecs(input []string) ([]exportItemType, error) {
-        output := make([]exportItemType, len(input))
-        for ii, arg := range input {
-                var digits, index int
-                var name string
-                for p, c := range arg {
-                        if c >= '0' && c <= '9' {
-                                digits++
-                                index = index * 10 + (int(c) - '0')
-                        } else if c == ':' {
-                                name = arg[p+1:]
-                                break
-                        }
-                }
-                if digits == 0 || len(name) == 0 {
-                        return output, fmt.Errorf("bad partition-extraction format: %s", arg)
-                }
-                output[ii] = exportItemType{index: index, filename: name}
-        }
-        return output, nil
-}
-
-
-func makeExportItemStrategy(sourceinfo sourceinfoType,
-		requestedExports []exportItemType) ([]exportItemType, error) {
-	sectorSize := uint64(sourceinfo.mbrSectorSize)
-	if sourceinfo.gpt != nil {
-		sectorSize = uint64(sourceinfo.gpt.SectorSize)
-	}
-	reMap := make(map[int]exportItemType, len(requestedExports))
-	numStdoutFiles := 0
-	for _, exp := range requestedExports {
-		i := exp.index
-		if _, exists := reMap[i]; exists {
-			return nil, fmt.Errorf("multiple exports requested for partition %d", i)
-		}
-		reMap[i] = exp
-		if exp.filename == "-" {
-			numStdoutFiles++
-		}
-	}
-	if numStdoutFiles > 1 {
-		return nil, fmt.Errorf("no more than one partition can be written to stdout")
-	}
-	exports := make([]exportItemType, 0, len(requestedExports))
-	for _, part := range sourceinfo.partitions {
-		if exp, hit := reMap[part.Index]; hit {
-			exp.startOffset = part.StartLBA * sectorSize
-			exp.endOffset = part.EndLBA * sectorSize
-			exports = append(exports, exp)
-			delete(reMap, part.Index)
-		}
-	}
-	if len(reMap) > 0 {
-		nums := make([]int, 0, len(reMap))
-		for i := range reMap {
-			nums = append(nums, i)
-		}
-		sort.Ints(nums)
-		return nil, fmt.Errorf("partition(s) not found: %v", nums)
-	}
-	sort.Slice(exports, func (i, j int) bool {
-		return exports[i].startOffset < exports[j].startOffset
-	})
-	var pos uint64
-	for _, exp := range exports {
-		if pos >= exp.startOffset {
-			return nil, fmt.Errorf("overlapping partitions")
-		}
-		pos = exp.endOffset
-	}
-	return exports, nil
-}
-
-
-func  exportSelectedPartitions(reader *streamReader.Sfile, sourceinfo sourceinfoType,
-		exports []exportItemType) error {
-	for _, exp := range exports {
-		err := exportPartition(reader, sourceinfo, exp)
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-
-func exportPartition(reader *streamReader.Sfile, sourceinfo sourceinfoType,
-		exp exportItemType) error {
-	filename := exp.filename
-	var fh *os.File
-	var err error
-	if filename == "-" {
-		filename = "<stdout>"
-		fh = os.Stdout
-	} else {
-		fh, err = os.Create(filename)
-		if err != nil {
-			return fmt.Errorf("%s creating file %s", err, filename)
-		}
-	}
-	writer, err := reader.NewCopyWriter(filename, fh, streamReader.Compression_guess)
-	if err != nil {
-		fh.Close()
-		return err
-	}
-	defer writer.Close()
-	return writer.CopyOutRange(int(exp.startOffset), int(exp.endOffset - exp.startOffset))
 }
 

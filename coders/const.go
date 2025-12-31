@@ -4,8 +4,9 @@
 package coders
 
 const (
-	minimumSectorSize = 512
-	bigSectorSize = 4096
-	MinimumHeaderFetchLength = 8192
+	NormalSectorSize = 512
+	LargeSectorSize = 4096
+	minimumSectorSize = NormalSectorSize
+	MinimumHeaderFetchLength = LargeSectorSize * 2
 )
 
